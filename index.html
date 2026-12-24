@@ -12,33 +12,34 @@
 <meta name="theme-color" content="#232322" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#232322);--stage:light-dark(#d2d2cf,#151514);--ink:light-dark(#191918,#f1f1ee);--mute:light-dark(#5d5d59,#a9a9a3);--line:light-dark(#dcdcd8,#3a3a38);--field:light-dark(#efefec,#30302e);--red:light-dark(#c92a12,#ff6a4d);--on:light-dark(#fff,#1a0905)}
+:root{--top:calc(61px + env(safe-area-inset-top,0px));color-scheme:light dark;--bg:light-dark(#fff,#232322);--stage:light-dark(#d2d2cf,#151514);--ink:light-dark(#191918,#f1f1ee);--mute:light-dark(#5d5d59,#a9a9a3);--line:light-dark(#dcdcd8,#3a3a38);--field:light-dark(#efefec,#30302e);--red:light-dark(#c92a12,#ff6a4d);--on:light-dark(#fff,#1a0905)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Hanken Grotesk",system-ui,sans-serif;overflow:hidden;display:grid;grid-template:auto minmax(0,1fr)/76px minmax(0,1fr) 296px;grid-template-areas:"top top top" "tools stage panel";-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Hanken Grotesk",system-ui,sans-serif;overflow:hidden;display:grid;grid-template:var(--top) minmax(0,1fr)/76px minmax(0,1fr) 296px;grid-template-areas:"top top top" "tools stage panel";-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
-button{min-height:44px;border:0;border-radius:6px;background:var(--field);padding:0 14px;cursor:pointer;font-weight:500}
-button:hover{background:var(--line)}button:disabled{opacity:.4;cursor:default}
+button{min-height:44px;border:0;border-radius:6px;background:var(--field);padding:0 14px;cursor:pointer;font-weight:500;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+@media(hover:hover){button:hover{background:var(--line)}}button:active{background:var(--line)}button:disabled{opacity:.4;cursor:default}
 button.go{background:var(--red);color:var(--on);font-weight:600}
 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 :focus-visible{outline:3px solid var(--red);outline-offset:1px}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 input[type=number],input[type=text],select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:8px 10px}
 [hidden]{display:none!important}
-@media(max-width:699px){body{grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:"top" "stage" "panel" "tools"}}
+@media(max-width:699px){body{grid-template:var(--top) minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:"top" "stage" "panel" "tools"}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-header{grid-area:top;display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line)}
+/* iPadOS blurs the top of an installed app unless a fixed, opaque, full-width bar sits there */
+header{position:fixed;top:0;left:0;right:0;z-index:5;height:var(--top);background-color:var(--bg);display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;border-bottom:1px solid var(--line)}
 h1{font-size:17px;font-weight:700;margin:0 auto 0 4px;line-height:1.2;overflow:hidden}
 h1 span{display:block;font-size:13px;font-weight:400;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header button{display:flex;align-items:center;gap:8px;flex:none}
 header .sq{width:44px;padding:0;justify-content:center;background:none}
-header .sq:hover{background:var(--field)}
-@media(max-width:460px){#open b{display:none}#open{padding:0 11px}header{padding:6px 8px;gap:2px}}
+@media(hover:hover){header .sq:hover{background:var(--field)}}header .sq:active{background:var(--line)}
+@media(max-width:460px){#open b{display:none}#open{padding:0 11px}header{padding-left:8px;padding-right:8px;gap:2px}}
 b{font-weight:inherit}
 </style>
 <header>
@@ -52,7 +53,8 @@ b{font-weight:inherit}
 
 <style>
 nav{grid-area:tools;display:flex;flex-direction:column;gap:2px;padding:8px 6px;border-right:1px solid var(--line);overflow:auto;scrollbar-width:none}
-nav button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:58px;padding:0;font-size:13px;background:none;flex:none}
+nav button{touch-action:inherit;display:grid;justify-items:center;align-content:center;gap:3px;min-height:58px;padding:0;font-size:13px;background:none;flex:none}
+nav button>*{pointer-events:none}
 @media(max-width:699px){nav{flex-direction:row;border:0;border-top:1px solid var(--line);padding:4px}nav button{flex:1 0 56px;min-height:52px}}
 </style>
 <nav id="tools" aria-label="Tools"></nav>
@@ -264,7 +266,10 @@ function zoomAt(f,x=CW/2,y=CH/2){const z=clamp(view.z*f,.01,40);f=z/view.z;view=
 const ro=new ResizeObserver(()=>{const r=$('stage').getBoundingClientRect();CW=r.width;CH=r.height;dpr=Math.min(devicePixelRatio||1,4096/Math.max(CW,CH,1));cv.width=Math.round(CW*dpr);cv.height=Math.round(CH*dpr);if(fitted)fit();else draw()});ro.observe($('stage'));
 
 const hs=mk(150,100),hx=hs.getContext('2d',{willReadFrequently:true});
-function sample(st){const z=Math.max(150/st.w,100/st.h);hx.clearRect(0,0,150,100);base(hx,150,100,[150/st.w,0,0,100/st.h,0,0],st);return hx.getImageData(0,0,150,100).data}
+let mini={};
+function sample(st){const v=[150/st.w,0,0,100/st.h,0,0];
+ if(mini.m!==st.m||mini.src!==st.src||mini.w!==st.w||mini.h!==st.h){const c=mk(150,100);drawSrc(c.getContext('2d'),v,st);src.set('mini',{img:c});mini={m:st.m,src:st.src,w:st.w,h:st.h}}
+ hx.clearRect(0,0,150,100);base(hx,150,100,v,{...st,src:'mini',m:inv(v)});return hx.getImageData(0,0,150,100).data}
 function histogram(){
  const c=$('hist');if(!c)return;const d=sample(compare?{...S,adj:ZERO}:S),b=[0,1,2].map(()=>new Float32Array(64));for(let i=0;i<d.length;i+=4)if(d[i+3])for(let k=0;k<3;k++)b[k][d[i+k]>>2]++;
  const w=c.width=c.clientWidth*2,h=c.height=c.clientHeight*2,g=c.getContext('2d'),m=[...b[0],...b[1],...b[2]].sort((p,q)=>q-p)[4]||1;g.globalAlpha=.6;
@@ -356,12 +361,18 @@ cv.addEventListener('dblclick',e=>{if(tool==='crop')return applyCrop();const o=h
 /* ---- tools and panels ---- */
 const TOOLS=[['adjust','Adjust','A','<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'],['crop','Crop','C','<path d="M7 2v15h15M2 7h15v15"/>'],['size','Resize','N','<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>'],['select','Select','V','<path d="m6 3 13 9-6 1.5L10 20z"/>'],['brush','Draw','B','<path d="M4 20c4 0 5-1 5-4l9-11 2 2L9 16M4 20l5-4"/>'],['shape','Shapes','S','<rect x="3" y="9" width="11" height="11"/><circle cx="15" cy="9" r="6"/>'],['text','Text','T','<path d="M5 7V4h14v3M12 4v16M9 20h6"/>'],['redact','Hide','H','<path d="M3 5h18v14H3z"/><path d="M3 5h6v7H3zM9 12h6v7H9zM15 5h6v7h-6z" fill="currentColor"/>'],['image','Insert','I','<path d="M3 5h12v0M3 5v14h18v-8M3 16l5-5 5 5 3-3 5 4M19 2v6M16 5h6"/>']];
 $('tools').innerHTML=TOOLS.map(t=>`<button data-t="${t[0]}" title="${t[1]} (${t[2]})"><svg class="i" viewBox="0 0 24 24">${t[3]}</svg>${t[1]}</button>`).join('');
-$('tools').onclick=e=>{const b=e.target.closest('button');if(b)setTool(b.dataset.t)};
+/* Touch and pen switch on contact: a click is dropped as soon as the finger slides a little. If the rail has to scroll, the click decides. */
+const nav=$('tools'),scrolls=()=>nav.scrollHeight>nav.clientHeight+1||nav.scrollWidth>nav.clientWidth+1;let tapped=null;
+new ResizeObserver(()=>nav.style.touchAction=scrolls()?'':'none').observe(nav);
+const leave=()=>{if(panel.contains(document.activeElement))document.activeElement.blur()};
+nav.addEventListener('pointerdown',e=>{tapped=null;const b=e.target.closest('button');if(!b||e.button||!e.isPrimary||e.pointerType==='mouse'||b.dataset.t==='image'||scrolls())return;tapped=b;leave();setTool(b.dataset.t)});
+nav.onclick=e=>{const b=e.target.closest('button'),done=b===tapped;tapped=null;if(b&&!done){leave();setTool(b.dataset.t)}};
+document.addEventListener('touchstart',()=>{},{passive:true});
 function setTool(t){
  if(!S)return;if(t==='image')return $('file2').click();
  if(tool==='crop'&&t!=='crop')applyCrop();
  if(t!=='select'&&cur()?.type!==t)sel=null;
- tool=t;if(t==='crop'){resetCrop();fit()}renderPanel();ui();draw();
+ tool=t;ui();if(t==='crop'){resetCrop();fit()}renderPanel();draw();
 }
 const slider=(k,l,a,b,v)=>`<label class="sl"><span>${l}</span><output>${Math.round(v)}</output><input type="range" id="r-${k}" data-r="${k}" min="${a}" max="${b}" step="${k==='ang'?.1:1}" value="${v}"></label>`;
 const MAIN=['exposure','contrast','temp','saturation'],sliders=m=>ADJ.filter(a=>MAIN.includes(a[0])==m).map(a=>slider(a[0],a[1],a[2],100,S.adj[a[0]])).join('');
@@ -383,10 +394,17 @@ function renderPanel(){
  if(k==='text')h=`<h2>Text</h2>${o?`<textarea id="txt" rows="3" aria-label="Text">${esc(o.text)}</textarea>`:'<p>Tap the picture where the text should go.</p>'}${slider('tsize','Size',10,300,o?o.size*g:D.tsize)}${chips('font',[['sans','Sans'],['serif','Serif'],['mono','Mono'],['poster','Poster']],o?.font||D.font)}${colors(o?.color||D.color)}<label class="ck"><input type="checkbox" id="bold" ${(o?o.bold:D.bold)?'checked':''}>Bold</label><label class="ck"><input type="checkbox" id="bg" ${(o?o.bg:D.bg)?'checked':''}>Background plate</label>`;
  if(k==='redact'){const m=o?.mode||D.rmode;h=`<h2>Hide details</h2><p>Drag over faces, number plates or names.</p>${chips('rmode',[['pixel','Pixelate'],['blur','Blur'],['solid','Solid']],m)}${m==='solid'?colors(o?.color||D.rcolor||'#000000'):slider('rsize','Strength',6,80,o?o.block*g:D.rsize)+'<p>For passwords or account numbers choose Solid. Pixelated or blurred text can sometimes be reconstructed.</p>'}`}
  if(k==='image')h='<h2>Inserted picture</h2><p>Drag a corner to scale it, or the top handle to turn it.</p>';
- panel.innerHTML=h+objTools(o);if(k==='adjust'){thumbs();histogram()}if(k==='crop')cropInfo();
+ panel.innerHTML=h+objTools(o);if(k==='adjust')later();if(k==='crop')cropInfo();
 }
 const cropInfo=()=>{const c=$('ci');if(c)c.textContent=`Frame: ${Math.round(crop.w)} × ${Math.round(crop.h)} px`};
-function thumbs(){const z=Math.max(120/S.w,80/S.h),v=[z,0,0,z,(120-S.w*z)/2,(80-S.h*z)/2];panel.querySelectorAll('[data-l] canvas').forEach((c,i)=>base(c.getContext('2d'),120,80,v,{...S,adj:{...ZERO,...LOOKS[i][1]}}))}
+/* the button and panel appear first, then the previews. Look previews only change with the picture itself, so they are kept. */
+let lt=0,looks={c:[]};
+function later(){if(looks.m===S.m&&looks.src===S.src&&looks.w===S.w&&looks.h===S.h)thumbs();cancelAnimationFrame(lt);lt=requestAnimationFrame(()=>setTimeout(()=>{if($('hist')){thumbs();histogram()}}))}
+function thumbs(){
+ if(looks.m!==S.m||looks.src!==S.src||looks.w!==S.w||looks.h!==S.h){
+  const z=Math.max(120/S.w,80/S.h),v=[z,0,0,z,(120-S.w*z)/2,(80-S.h*z)/2],small=mk(120,80);drawSrc(small.getContext('2d'),v,S);src.set('thumb',{img:small});
+  looks={m:S.m,src:S.src,w:S.w,h:S.h,c:LOOKS.map(l=>{const c=mk(120,80);base(c.getContext('2d'),120,80,v,{...S,src:'thumb',m:inv(v),adj:{...ZERO,...l[1]}});return c})}}
+ panel.querySelectorAll('[data-l] canvas').forEach((c,i)=>{const g=c.getContext('2d');g.clearRect(0,0,120,80);g.drawImage(looks.c[i],0,0)})}
 /* a control changes the selected object if there is one, and the default for the next one */
 function prop(k,v,live){
  const o=cur();
