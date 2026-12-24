@@ -5,6 +5,11 @@
 <title>Image editor</title>
 <meta name="claude:search" content="A photo and image editor that runs in the browser. Open, drop or paste a picture, then crop, straighten, rotate, resize, adjust light and colour, apply looks, draw, add shapes, arrows, text and other pictures, or pixelate private details, and export as PNG, JPEG or WebP. Neutral grey workspace with a tool rail and a side panel, similar to Photoshop, Photopea or Lightroom in a small form.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#232322" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#232322);--stage:light-dark(#d2d2cf,#151514);--ink:light-dark(#191918,#f1f1ee);--mute:light-dark(#5d5d59,#a9a9a3);--line:light-dark(#dcdcd8,#3a3a38);--field:light-dark(#efefec,#30302e);--red:light-dark(#c92a12,#ff6a4d);--on:light-dark(#fff,#1a0905)}
@@ -521,6 +526,9 @@ function samplePic(){
  start(fresh('sample'));
 })();
 }
+</script>
+<script>
+if('serviceWorker' in navigator&&!window.claude)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(console.error));
 </script>
 </body>
 </html>
