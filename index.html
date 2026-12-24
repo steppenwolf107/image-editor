@@ -91,6 +91,7 @@ aside p{font-size:14px;color:var(--mute);margin:10px 0}
 .sw button{width:36px;min-height:36px;padding:0;border-radius:50%;border:1px solid var(--mute)}
 .sw button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
 .sw input{width:52px;height:36px;padding:0;border:0;background:none;cursor:pointer}
+summary{min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;margin-top:6px}summary::after{content:"+";margin-left:auto;font-size:22px;font-weight:400}[open]>summary::after{content:"−"}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 label.f{font-size:14px;display:block}label.f input,label.f select{margin-top:4px;font-size:16px}
 .ck{display:flex;gap:10px;align-items:center;min-height:44px}.ck input{width:20px;height:20px;accent-color:var(--red)}
@@ -363,6 +364,8 @@ function setTool(t){
  tool=t;if(t==='crop'){resetCrop();fit()}renderPanel();ui();draw();
 }
 const slider=(k,l,a,b,v)=>`<label class="sl"><span>${l}</span><output>${Math.round(v)}</output><input type="range" id="r-${k}" data-r="${k}" min="${a}" max="${b}" step="${k==='ang'?.1:1}" value="${v}"></label>`;
+const MAIN=['exposure','contrast','temp','saturation'],sliders=m=>ADJ.filter(a=>MAIN.includes(a[0])==m).map(a=>slider(a[0],a[1],a[2],100,S.adj[a[0]])).join('');
+panel.addEventListener('toggle',e=>{if(e.target.id==='more')D.more=e.target.open},true);
 const chips=(k,l,v)=>`<div class="row">${l.map(([a,b])=>`<button data-c="${k}" data-v="${a}" aria-pressed="${String(a)===String(v)}">${b}</button>`).join('')}</div>`;
 const COL=['#e0341b','#ffd400','#2f8f46','#1f6fd6','#ffffff','#191918'];
 const colors=v=>`<h3>Colour</h3><div class="sw">${COL.map((c,i)=>`<button data-c="color" data-v="${c}" style="background:${c}" aria-label="${['Red','Yellow','Green','Blue','White','Black'][i]}" aria-pressed="${c===v}"></button>`).join('')}<input type="color" id="col" value="${v}" aria-label="Other colour"></div>`;
@@ -371,7 +374,7 @@ const RAT=[[0,'Free'],[-1,'Original'],[1,'1:1'],[4/3,'4:3'],[3/2,'3:2'],[16/9,'1
 function renderPanel(){
  if(!S)return;const o=cur(),k=tool==='select'&&o?o.type:tool,g=o&&scaleOf(o.t)/unit();let h='';
  if(k==='adjust')h=`<h2>Adjust</h2><canvas id="hist" aria-label="Histogram"></canvas><div class="looks">${LOOKS.map((l,i)=>`<button data-l="${i}"><canvas width="120" height="80"></canvas>${l[0]}</button>`).join('')}</div>
-<div class="row" style="margin:14px 0 6px"><button data-a="auto">Auto</button><button data-a="zero">Reset</button></div>${ADJ.map(a=>slider(a[0],a[1],a[2],100,S.adj[a[0]])).join('')}<p>Double-click a slider to set it back to 0.</p>`;
+<div class="row" style="margin:14px 0 6px"><button data-a="auto">Auto</button><button data-a="zero">Reset</button></div>${sliders(1)}<details id="more" ${D.more?'open':''}><summary>More</summary>${sliders(0)}</details><p>Double-click a slider to set it back to 0.</p>`;
  if(k==='crop')h=`<h2>Crop and rotate</h2>${chips('ratio',RAT,ratio)}<p id="ci"></p><div class="row"><button data-a="cx">Reset frame</button><button data-a="crop" class="go">Apply crop</button></div><div style="margin-top:14px">${slider('ang','Straighten',-45,45,S.ang)}</div><div class="two" style="margin-top:8px"><button data-a="ccw">Rotate left</button><button data-a="cw">Rotate right</button><button data-a="fx">Mirror</button><button data-a="fy">Flip</button></div>`;
  if(k==='size')h=`<h2>Resize</h2><div class="two"><label class="f">Width, px<input type="number" id="rw" min="1" max="16000" value="${S.w}"></label><label class="f">Height, px<input type="number" id="rh" min="1" max="16000" value="${S.h}"></label></div><label class="ck"><input type="checkbox" id="lock" ${D.lock?'checked':''}>Keep proportions</label><button data-a="resize" class="go" style="width:100%">Apply size</button><h3>Longest side</h3>${chips('long',[[3840,'3840'],[1920,'1920'],[1080,'1080'],[640,'640']])}<h3>Scale</h3>${chips('pct',[[.25,'25%'],[.5,'50%'],[2,'200%']])}<p>Opened at ${src.get(S.src).w} × ${src.get(S.src).h} px.</p>`;
  if(k==='select')h=`<h2>Select</h2><p>${S.objs.length?'Tap a drawing, text or inserted picture to move, turn or change it.':'Nothing to select yet. Drawings, shapes, text and inserted pictures can be moved here later.'}</p>`;
