@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Image editor</title>
-<meta name="claude:search" content="A photo and image editor that runs in the browser. Open, drop or paste a picture, then crop, straighten, rotate, resize, adjust light and colour, apply looks, draw, add shapes, arrows, text and other pictures, or pixelate private details, and export as PNG, JPEG or WebP. Neutral grey workspace with a tool rail and a side panel, similar to Photoshop, Photopea or Lightroom in a small form.">
+<meta name="claude:search" content="A photo and image editor that runs in the browser. Open, drop or paste a picture, then crop, straighten, rotate, resize, adjust light and colour, apply looks and film simulations from the 70s, 80s and 90s, draw, add shapes, arrows, text and other pictures, or pixelate private details, and export as PNG, JPEG or WebP. Neutral grey workspace with a tool rail and a side panel, similar to Photoshop, Photopea or Lightroom in a small form.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -93,6 +93,7 @@ aside p{font-size:14px;color:var(--mute);margin:10px 0}
 .looks button{padding:0 0 4px;font-size:13px;overflow:hidden;background:none}
 .looks button[aria-pressed=true]{color:var(--ink);font-weight:700;box-shadow:inset 0 0 0 2px var(--ink)}
 .looks canvas{display:block;width:100%;aspect-ratio:3/2;border-radius:4px;margin-bottom:3px}
+.looks.film{grid-template-columns:repeat(3,1fr);margin-top:12px}
 .sw{display:flex;flex-wrap:wrap;gap:6px}
 .sw button{width:36px;min-height:36px;padding:0;border-radius:50%;border:1px solid var(--mute)}
 .sw button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
@@ -142,9 +143,29 @@ const about=(x,y,a,s=1)=>{const c=Math.cos(a)*s,n=Math.sin(a)*s;return[c,n,-n,c,
 const ADJ=[['exposure','Exposure',-100],['contrast','Contrast',-100],['highlights','Highlights',-100],['shadows','Shadows',-100],['temp','Warmth',-100],['tint','Tint',-100],['vibrance','Vibrance',-100],['saturation','Saturation',-100],['fade','Fade',0],['sharpen','Sharpen',0],['vignette','Vignette',-100]];
 const ZERO=Object.fromEntries(ADJ.map(a=>[a[0],0]));
 const LOOKS=[['None',{}],['Vivid',{contrast:18,vibrance:45,saturation:8}],['Warm',{temp:38,exposure:6,vibrance:15}],['Cool',{temp:-36,contrast:8,shadows:10}],['Golden',{temp:55,tint:8,highlights:-20,fade:22,vignette:25}],['Faded',{fade:70,contrast:-12,saturation:-22}],['Mono',{saturation:-100,contrast:14}],['Noir',{saturation:-100,contrast:55,exposure:-8,vignette:55}]];
+/* Film looks, matched by eye. m: how the dyes mix (rows give r, g, b), c: tone curve per channel at 0, 25, 50, 75, 100 %,
+   sat: colour strength, g: grain [amount, size], h: glow around highlights [amount, r, g, b], v: edge darkening. */
+const BW=[.3,.55,.15,.3,.55,.15,.3,.55,.15],bw=c=>[c,c,c];
+const FILMS={
+ kodachrome:{y:70,n:'Kodachrome',d:'Deep reds, dense shadows and warm highlights. After Kodachrome 64 slides.',m:[1.24,-.14,-.10,-.08,1.13,-.05,-.03,-.13,1.16],c:[[.01,.20,.54,.84,.99],[.01,.17,.49,.79,.97],[.02,.17,.45,.74,.92]],sat:1.12,g:[.05,1]},
+ ektachrome:{y:70,n:'Ektachrome',d:'Cool and clean, with blue shadows. After Ektachrome 64 slides.',m:[1.1,-.06,-.04,-.05,1.1,-.05,0,-.1,1.1],c:[[.01,.18,.46,.76,.96],[.02,.21,.50,.80,.98],[.08,.29,.58,.85,1]],sat:1.05,g:[.06,1]},
+ faded:{y:70,n:'Faded print',d:'A colour print after decades in an album: lifted blacks and a red-orange cast.',m:[.92,.06,.02,.08,.86,.06,.06,.12,.82],c:[[.19,.42,.67,.86,.96],[.11,.29,.52,.74,.89],[.12,.27,.45,.63,.77]],sat:.82,g:[.07,1.4],v:.12},
+ sx70:{y:70,n:'SX-70',d:'Soft and creamy, with muted colours and yellowed whites. After Polaroid SX-70 instant film.',m:[.9,.08,.02,.06,.9,.04,.02,.14,.84],c:[[.10,.31,.58,.81,.95],[.12,.34,.59,.80,.93],[.16,.34,.53,.70,.80]],sat:.8,g:[.03,2],h:[.35,1,.92,.75],v:.25},
+ trix:{y:70,n:'Tri-X 400',d:'Black and white with strong contrast and rough grain, as in press photos. After Kodak Tri-X.',m:BW,c:bw([.02,.17,.51,.85,.99]),sat:1,g:[.2,1.3],mono:1,v:.1},
+ gold:{y:80,n:'Gold 200',d:'Warm holiday snaps with golden highlights. After Kodacolor Gold 200.',m:[1.1,-.04,-.06,0,1.05,-.05,0,-.04,1.04],c:[[.05,.29,.60,.87,1],[.04,.25,.54,.81,.97],[.05,.20,.43,.67,.85]],sat:1.12,g:[.09,1.2]},
+ agfa:{y:80,n:'Agfacolor',d:'Earthy reds and browns with restrained greens. After Agfacolor XR print film.',m:[1.14,-.06,-.08,.1,.86,.04,.02,.06,.92],c:[[.05,.26,.55,.82,.97],[.05,.24,.50,.76,.93],[.08,.26,.48,.71,.88]],sat:.95,g:[.10,1.2]},
+ tungsten:{y:80,n:'Tungsten',d:'Cinema at night: blue-green shadows and a red glow around lights. After 1980s Eastman tungsten film.',m:[1.06,-.03,-.03,-.03,1.05,-.02,-.02,0,1.02],c:[[.01,.16,.45,.78,.98],[.04,.23,.51,.80,.97],[.09,.32,.60,.83,.96]],sat:1.02,g:[.12,1.2],h:[.9,1,.22,.08],v:.1},
+ p600:{y:80,n:'Polaroid 600',d:'Punchier instant film with green-blue shadows, a slight glow and dark corners. After Polaroid 600.',m:[1.02,0,-.02,.02,.98,0,0,.08,.92],c:[[.06,.24,.54,.83,.97],[.09,.29,.57,.82,.95],[.14,.33,.55,.76,.88]],sat:.92,g:[.04,2],h:[.25,1,.95,.85],v:.35},
+ tmax:{y:80,n:'T-Max 100',d:'Black and white with smooth greys and very fine grain. After Kodak T-Max 100.',m:[.24,.6,.16,.24,.6,.16,.24,.6,.16],c:bw([.03,.23,.52,.80,.98]),sat:1,g:[.05,.9],mono:1},
+ velvia:{y:90,n:'Velvia 50',d:'Very strong greens, blues and reds with deep contrast, a landscape classic. After Fujichrome Velvia.',m:[1.18,-.1,-.08,-.1,1.2,-.1,-.04,-.12,1.16],c:[[0,.17,.51,.84,1],[0,.17,.50,.83,.99],[.02,.19,.52,.84,1]],sat:1.3,g:[.035,.9]},
+ superia:{y:90,n:'Superia 400',d:'Everyday 90s film with green-tinted shadows and fresh greens. After Fujicolor Superia 400.',m:[1.08,-.04,-.04,-.04,1.1,-.06,-.02,-.02,1.04],c:[[.03,.22,.52,.81,.98],[.06,.28,.56,.82,.97],[.07,.26,.52,.78,.93]],sat:1.06,g:[.11,1.2]},
+ portra:{y:90,n:'Portra 160',d:'Gentle contrast and natural skin, made for portraits. After Kodak Portra 160NC.',m:[1.02,0,-.02,.02,.98,0,.01,.05,.94],c:[[.05,.32,.61,.84,.98],[.05,.30,.58,.81,.96],[.06,.28,.54,.77,.92]],sat:.9,g:[.05,1]},
+ cross:{y:90,n:'X-process',d:'Cross-processed slide film, developed in the wrong chemistry as in 90s fashion and music pictures: hard contrast, yellow-green lights, blue shadows.',m:[1.12,-.06,-.06,-.04,1.1,-.06,0,-.04,1.04],c:[[0,.11,.52,.91,1],[.01,.22,.60,.90,.99],[.22,.35,.50,.65,.78]],sat:1.18,g:[.09,1.1],v:.15},
+ dispo:{y:90,n:'Disposable',d:'Single-use camera: contrast, coarse grain, a green tinge and dark corners.',m:[1.08,-.03,-.05,0,1.05,-.05,-.02,-.02,1.04],c:[[.04,.22,.55,.88,1],[.07,.26,.56,.86,1],[.08,.24,.49,.77,.93]],sat:1.08,g:[.16,1.5],h:[.2,1,.7,.5],v:.45}};
+const plain=a=>!a.film&&ADJ.every(k=>!a[k[0]]),film=()=>S.adj.film?{film:S.adj.film,famt:S.adj.famt,fgrain:S.adj.fgrain}:{};
 const src=new Map();            // id -> {img,w,h,name,blob}
 let S=null,H=[],hi=-1,sel=null,tool='adjust',view={z:1,x:0,y:0},act=null,crop=null,ratio=0,compare=false,space=false,fitted=true;
-const D={color:'#e0341b',size:8,bmode:'pen',shape:'arrow',fill:false,tsize:60,font:'sans',bold:true,bg:false,rmode:'pixel',rsize:24,lock:true};
+const D={color:'#e0341b',size:8,bmode:'pen',shape:'arrow',fill:false,tsize:60,font:'sans',bold:true,bg:false,rmode:'pixel',rsize:24,lock:true,dec:70};
 const FONT={sans:'"Hanken Grotesk",system-ui,sans-serif',serif:'Georgia,"Times New Roman",serif',mono:'ui-monospace,Menlo,Consolas,monospace',poster:'Impact,"Arial Narrow",sans-serif'};
 const unit=()=>Math.max(S.w,S.h)/1000;
 const set=p=>{S={...S,...p};draw()};
@@ -154,13 +175,18 @@ function commit(){if(H[hi]===S)return;H=H.slice(0,hi+1);H.push(S);if(H.length>15
 function go(d){if(act)return;if(S&&S!==H[hi])commit();if(!H[hi+d])return;const a=S;hi+=d;S=H[hi];if(!cur())sel=null;if(a.w!==S.w||a.h!==S.h||a.src!==S.src){resetCrop();fit()}ui();renderPanel();draw();save()}
 
 /* ---- colour pipeline in WebGL ---- */
-const glc=mk(1,1);let gl,U;
+const glc=mk(1,1);let gl,U,lutKey='',glowKey='',glowImg;
 function initGL(){
  gl=glc.getContext('webgl',{premultipliedAlpha:true,preserveDrawingBuffer:true});if(!gl)return;
  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o},p=gl.createProgram();
  gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a.x*2.-1.,1.-a.y*2.,0,1);}'));
  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 v;uniform sampler2D t;uniform vec2 size;uniform vec3 ux,uy;uniform float off,exposure,contrast,highlights,shadows,temp,tint,vibrance,saturation,fade,sharpen,vignette;
+uniform sampler2D lut,glow;uniform mat3 fm;uniform float fsat,famt,fgrain,fhal,fvig,fmono;uniform vec3 ftint;uniform vec2 gs;
 const vec3 W=vec3(.2126,.7152,.0722);
+float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+float gn(vec2 p){return vn(p)*.6+vn(p*2.1+17.)*.4-.5;}
+float cu(float x){return x*.99609375+.001953125;}
 void main(){vec4 c=texture2D(t,v);vec3 p=c.rgb;
 if(sharpen>0.){vec2 d=off/size;vec4 a=texture2D(t,v+vec2(d.x,0)),b=texture2D(t,v-vec2(d.x,0)),e=texture2D(t,v+vec2(0,d.y)),f=texture2D(t,v-vec2(0,d.y));
 float s=a.a+b.a+e.a+f.a;if(s>0.)p+=(p-(a.rgb*a.a+b.rgb*b.a+e.rgb*e.a+f.rgb*f.a)/s)*sharpen*2.;p=clamp(p,0.,1.);}
@@ -170,30 +196,50 @@ float L=dot(p,W);float n=1.-min(L,1.);float M=L+shadows*1.3*n*n*L+highlights*.28
 p=(p-.5)*(contrast>0.?1.+contrast*1.2:1.+contrast*.75)+.5;p=clamp(p,0.,1.);
 L=dot(p,W);float q=max(p.r,max(p.g,p.b))-min(p.r,min(p.g,p.b));
 p=mix(vec3(L),p,(1.+saturation)*(1.+vibrance*(1.-q)));
+vec3 g=vec3(v*size,1.);vec2 uv=vec2(dot(ux,g),dot(uy,g));float r=length(uv-.5);
+if(famt>0.){vec3 h=clamp(p,0.,1.)*fm;h=1.-(1.-clamp(h,0.,1.))*(1.-clamp(texture2D(glow,uv).rgb*ftint*fhal,0.,1.));
+h=clamp(mix(vec3(dot(h,W)),h,fsat),0.,1.);h=vec3(texture2D(lut,vec2(cu(h.r),.5)).r,texture2D(lut,vec2(cu(h.g),.5)).g,texture2D(lut,vec2(cu(h.b),.5)).b);
+h*=1.-smoothstep(.3,.8,r)*fvig;p=mix(p,h,famt);
+if(fgrain>0.){vec2 k=uv*gs;float n0=gn(k);vec3 n3=fmono>.5?vec3(n0):mix(vec3(n0),vec3(gn(k+31.7),gn(k+71.3),gn(k+113.9)),.45);L=clamp(dot(p,W),0.,1.);p+=n3*fgrain*(.3+2.8*L*(1.-L))*2.;}}
 p=mix(p,p*.72+vec3(.16,.15,.17),fade);
-vec3 g=vec3(v*size,1.);float r=length(vec2(dot(ux,g),dot(uy,g))-.5);float k=smoothstep(.28,.78,r)*abs(vignette)*.9;p=mix(p,vec3(vignette>0.?0.:1.),k);
+float k=smoothstep(.28,.78,r)*abs(vignette)*.9;p=mix(p,vec3(vignette>0.?0.:1.),k);
 gl_FragColor=vec4(clamp(p,0.,1.)*c.a,c.a);}`));
  gl.linkProgram(p);gl.useProgram(p);
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);
  const l=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
- gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
- for(const[k,x]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,x);
- U={};for(const k of['size','ux','uy','off',...Object.keys(ZERO)])U[k]=gl.getUniformLocation(p,k);
+lutKey=glowKey='';for(const n of[2,1,0]){gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+ for(const[k,x]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,x);if(n)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))}
+ U={};for(const k of['size','ux','uy','off','lut','glow','fm','fsat','famt','fgrain','fhal','fvig','fmono','ftint','gs',...Object.keys(ZERO)])U[k]=gl.getUniformLocation(p,k);gl.uniform1i(U.lut,1);gl.uniform1i(U.glow,2);
 }
 glc.addEventListener('webglcontextlost',e=>e.preventDefault());
 glc.addEventListener('webglcontextrestored',()=>{initGL();picKey='';draw()});
 initGL();
 const work=mk(1,1),wx=work.getContext('2d');
 function drawSrc(c,V,st){c.save();c.setTransform(...V);c.beginPath();c.rect(0,0,st.w,st.h);c.clip();c.setTransform(...mul(V,st.m));const z=scaleOf(mul(V,st.m));c.imageSmoothingEnabled=z<4;c.imageSmoothingQuality='high';c.drawImage(src.get(st.src).img,0,0);c.restore()}
+function tex(n,w,h,d){gl.activeTexture(gl.TEXTURE0+n);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,d);gl.activeTexture(gl.TEXTURE0)}
+/* smooth curve through the five points of each channel */
+function setLut(id){if(lutKey===id)return;lutKey=id;const d=new Uint8Array(1024);
+ for(let k=0;k<4;k++)for(let i=0;i<256;i++){if(k===3){d[i*4+3]=255;continue}const c=FILMS[id].c[k],x=i/255*4,j=Math.min(3,x|0),t=x-j,a=c[j-1]??2*c[0]-c[1],b=c[j],e=c[j+1],f=c[j+2]??2*c[4]-c[3];
+  d[i*4+k]=Math.round(255*clamp(.5*(2*b+(e-a)*t+(2*a-5*b+4*e-f)*t*t+(3*b-a-3*e+f)*t*t*t),0,1))}
+ tex(1,256,1,d)}
+/* blurred highlights of the whole picture, small, so the glow is the same at any zoom and in the export */
+function setGlow(st){const img=src.get(st.src).img,key=st.m+'/'+st.w+'x'+st.h;if(glowKey===key&&glowImg===img)return;glowKey=key;glowImg=img;
+ const z=160/Math.max(st.w,st.h),w=Math.max(1,Math.round(st.w*z)),h=Math.max(1,Math.round(st.h*z)),c=mk(w,h).getContext('2d',{willReadFrequently:true});drawSrc(c,[w/st.w,0,0,h/st.h,0,0],st);
+ const d=c.getImageData(0,0,w,h).data;let a=new Float32Array(w*h*3);for(let i=0;i<w*h;i++){const l=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)/255,k=clamp((l-.72)/.25,0,1);for(let q=0;q<3;q++)a[i*3+q]=d[i*4+q]*k}
+ for(let n=0;n<3;n++)for(const[len,cnt,step,row]of[[w,h,3,w*3],[h,w,w*3,3]]){const o=new Float32Array(a.length);for(let y=0;y<cnt;y++)for(let x=0;x<len;x++)for(let q=0;q<3;q++){let s=0;for(let i=-2;i<=2;i++)s+=a[y*row+clamp(x+i,0,len-1)*step+q];o[y*row+x*step+q]=s/5}a=o}
+ const o=new Uint8Array(w*h*4);for(let i=0;i<w*h;i++){for(let q=0;q<3;q++)o[i*4+q]=a[i*3+q];o[i*4+3]=255}tex(2,w,h,o)}
 /* paint the adjusted photo into c (w x h pixels) using V, which maps picture to target pixels */
 function base(c,w,h,V,st){
- if(!gl||gl.isContextLost()||ADJ.every(a=>!st.adj[a[0]]))return drawSrc(c,V,st);
+ if(!gl||gl.isContextLost()||plain(st.adj))return drawSrc(c,V,st);
+ const F=FILMS[st.adj.film];if(F){setLut(st.adj.film);if(F.h)setGlow(st)}
  work.width=w;work.height=h;drawSrc(wx,V,st);
  if(glc.width!==w||glc.height!==h){glc.width=w;glc.height=h}
  gl.viewport(0,0,w,h);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,work);
  const n=inv(V),z=scaleOf(V);
  gl.uniform2f(U.size,w,h);gl.uniform3f(U.ux,n[0]/st.w,n[2]/st.w,n[4]/st.w);gl.uniform3f(U.uy,n[1]/st.h,n[3]/st.h,n[5]/st.h);gl.uniform1f(U.off,Math.max(1,z));
  for(const k in ZERO)gl.uniform1f(U[k],st.adj[k]/100*(k==='sharpen'?clamp(z,.35,1):1));
+ gl.uniform1f(U.famt,F?st.adj.famt/100:0);
+ if(F){const M=Math.max(st.w,st.h),k=1500/F.g[1]/M;gl.uniformMatrix3fv(U.fm,false,F.m);gl.uniform1f(U.fsat,F.sat);gl.uniform1f(U.fgrain,F.g[0]*st.adj.fgrain/100*clamp(z/k,.45,1));gl.uniform1f(U.fhal,F.h?F.h[0]:0);gl.uniform3f(U.ftint,...(F.h||[0,0,0,0]).slice(1));gl.uniform1f(U.fvig,F.v||0);gl.uniform1f(U.fmono,F.mono||0);gl.uniform2f(U.gs,st.w*k,st.h*k)}
  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
  c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(glc,0,0);c.restore();
 }
@@ -358,12 +404,12 @@ function up(e){
 }
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 function hover(p){let c='default';if(!S)return;const q=toImg(p),o=cur(),k=o&&handles(o);
- if(space||tool==='adjust'||tool==='size')c='grab';else if(tool==='crop')c='move';else if(k&&[...k.pts,k.rot].some(x=>x&&near(p,x)))c='pointer';else if(tool==='brush'||tool==='shape'||tool==='redact')c='crosshair';else if(tool==='text')c='text';else if(hit(q))c='move';cv.style.cursor=c}
+ if(space||tool==='adjust'||tool==='film'||tool==='size')c='grab';else if(tool==='crop')c='move';else if(k&&[...k.pts,k.rot].some(x=>x&&near(p,x)))c='pointer';else if(tool==='brush'||tool==='shape'||tool==='redact')c='crosshair';else if(tool==='text')c='text';else if(hit(q))c='move';cv.style.cursor=c}
 cv.addEventListener('wheel',e=>{e.preventDefault();if(e.shiftKey){view.x-=e.deltaX||e.deltaY;fitted=false;draw()}else zoomAt(Math.exp(-clamp(e.deltaY*(e.deltaMode?20:1),-120,120)*(e.ctrlKey?.01:.002)),...pos(e))},{passive:false});
 cv.addEventListener('dblclick',e=>{if(tool==='crop')return applyCrop();const o=hit(toImg(pos(e)),x=>x.type==='text');if(o){pick(o.id);const t=$('txt');t&&(t.focus(),t.select())}});
 
 /* ---- tools and panels ---- */
-const TOOLS=[['adjust','Adjust','A','<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'],['crop','Crop','C','<path d="M7 2v15h15M2 7h15v15"/>'],['size','Resize','N','<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>'],['select','Select','V','<path d="m6 3 13 9-6 1.5L10 20z"/>'],['brush','Draw','B','<path d="M4 20c4 0 5-1 5-4l9-11 2 2L9 16M4 20l5-4"/>'],['shape','Shapes','S','<rect x="3" y="9" width="11" height="11"/><circle cx="15" cy="9" r="6"/>'],['text','Text','T','<path d="M5 7V4h14v3M12 4v16M9 20h6"/>'],['redact','Hide','H','<path d="M3 5h18v14H3z"/><path d="M3 5h6v7H3zM9 12h6v7H9zM15 5h6v7h-6z" fill="currentColor"/>'],['image','Insert','I','<path d="M3 5h12v0M3 5v14h18v-8M3 16l5-5 5 5 3-3 5 4M19 2v6M16 5h6"/>']];
+const TOOLS=[['adjust','Adjust','A','<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'],['film','Film','F','<path d="M3 5h18v14H3zM7 5v14M17 5v14M3 9.7h4M3 14.3h4M17 9.7h4M17 14.3h4"/>'],['crop','Crop','C','<path d="M7 2v15h15M2 7h15v15"/>'],['size','Resize','N','<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>'],['select','Select','V','<path d="m6 3 13 9-6 1.5L10 20z"/>'],['brush','Draw','B','<path d="M4 20c4 0 5-1 5-4l9-11 2 2L9 16M4 20l5-4"/>'],['shape','Shapes','S','<rect x="3" y="9" width="11" height="11"/><circle cx="15" cy="9" r="6"/>'],['text','Text','T','<path d="M5 7V4h14v3M12 4v16M9 20h6"/>'],['redact','Hide','H','<path d="M3 5h18v14H3z"/><path d="M3 5h6v7H3zM9 12h6v7H9zM15 5h6v7h-6z" fill="currentColor"/>'],['image','Insert','I','<path d="M3 5h12v0M3 5v14h18v-8M3 16l5-5 5 5 3-3 5 4M19 2v6M16 5h6"/>']];
 $('tools').innerHTML=TOOLS.map(t=>`<button data-t="${t[0]}" title="${t[1]} (${t[2]})"><svg class="i" viewBox="0 0 24 24">${t[3]}</svg>${t[1]}</button>`).join('');
 /* Touch and pen switch on contact: a click is dropped as soon as the finger slides a little. If the rail has to scroll, the click decides. */
 const nav=$('tools'),scrolls=()=>nav.scrollHeight>nav.clientHeight+1||nav.scrollWidth>nav.clientWidth+1;let tapped=null;
@@ -376,7 +422,7 @@ function setTool(t){
  if(!S)return;if(t==='image')return $('file2').click();
  if(tool==='crop'&&t!=='crop')applyCrop();
  if(t!=='select'&&cur()?.type!==t)sel=null;
- tool=t;ui();if(t==='crop'){resetCrop();fit()}renderPanel();draw();
+ tool=t;if(t==='film'&&S.adj.film)D.dec=FILMS[S.adj.film].y;ui();if(t==='crop'){resetCrop();fit()}renderPanel();draw();
 }
 const slider=(k,l,a,b,v)=>`<label class="sl"><span>${l}</span><output>${Math.round(v)}</output><input type="range" id="r-${k}" data-r="${k}" min="${a}" max="${b}" step="${k==='ang'?.1:1}" value="${v}"></label>`;
 const MAIN=['exposure','contrast','temp','saturation'],sliders=m=>ADJ.filter(a=>MAIN.includes(a[0])==m).map(a=>slider(a[0],a[1],a[2],100,S.adj[a[0]])).join('');
@@ -390,6 +436,7 @@ function renderPanel(){
  if(!S)return;const o=cur(),k=tool==='select'&&o?o.type:tool,g=o&&scaleOf(o.t)/unit();let h='';
  if(k==='adjust')h=`<h2>Adjust</h2><canvas id="hist" aria-label="Histogram"></canvas><div class="looks">${LOOKS.map((l,i)=>`<button data-l="${i}"><canvas width="120" height="80"></canvas>${l[0]}</button>`).join('')}</div>
 <div class="row" style="margin:14px 0 6px"><button data-a="auto">Auto</button><button data-a="zero">Reset</button></div>${sliders(1)}<details id="more" ${D.more?'open':''}><summary>More</summary>${sliders(0)}</details><p>Double-click a slider to set it back to 0.</p>`;
+ if(k==='film'){const a=S.adj,F=FILMS[a.film],y=D.dec;h=`<h2>Film</h2>${chips('dec',[[70,'70s'],[80,'80s'],[90,'90s']],y)}<div class="looks film">${[['','None'],...Object.entries(FILMS).filter(f=>f[1].y===y).map(f=>[f[0],f[1].n])].map(f=>`<button data-f="${f[0]}" aria-pressed="${(a.film||'')===f[0]}"><canvas width="150" height="100"></canvas>${f[1]}</button>`).join('')}</div>${F?`<p>${F.d}</p>${slider('famt','Strength',0,100,a.famt)}${slider('fgrain','Grain',0,200,a.fgrain)}`:'<p>Pick a film. Strength and grain can be changed afterwards.</p>'}<p>Matched by eye. Not made or approved by the film makers.</p>`}
  if(k==='crop')h=`<h2>Crop and rotate</h2>${chips('ratio',RAT,ratio)}<p id="ci"></p><div class="row"><button data-a="cx">Reset frame</button><button data-a="crop" class="go">Apply crop</button></div><div style="margin-top:14px">${slider('ang','Straighten',-45,45,S.ang)}</div><div class="two" style="margin-top:8px"><button data-a="ccw">Rotate left</button><button data-a="cw">Rotate right</button><button data-a="fx">Mirror</button><button data-a="fy">Flip</button></div>`;
  if(k==='size')h=`<h2>Resize</h2><div class="two"><label class="f">Width, px<input type="number" id="rw" min="1" max="16000" value="${S.w}"></label><label class="f">Height, px<input type="number" id="rh" min="1" max="16000" value="${S.h}"></label></div><label class="ck"><input type="checkbox" id="lock" ${D.lock?'checked':''}>Keep proportions</label><button data-a="resize" class="go" style="width:100%">Apply size</button><h3>Longest side</h3>${chips('long',[[3840,'3840'],[1920,'1920'],[1080,'1080'],[640,'640']])}<h3>Scale</h3>${chips('pct',[[.25,'25%'],[.5,'50%'],[2,'200%']])}<p>Opened at ${src.get(S.src).w} × ${src.get(S.src).h} px.</p>`;
  if(k==='select')h=`<h2>Select</h2><p>${S.objs.length?'Tap a drawing, text or inserted picture to move, turn or change it.':'Nothing to select yet. Drawings, shapes, text and inserted pictures can be moved here later.'}</p>`;
@@ -398,7 +445,7 @@ function renderPanel(){
  if(k==='text')h=`<h2>Text</h2>${o?`<textarea id="txt" rows="3" aria-label="Text">${esc(o.text)}</textarea>`:'<p>Tap the picture where the text should go.</p>'}${slider('tsize','Size',10,300,o?o.size*g:D.tsize)}${chips('font',[['sans','Sans'],['serif','Serif'],['mono','Mono'],['poster','Poster']],o?.font||D.font)}${colors(o?.color||D.color)}<label class="ck"><input type="checkbox" id="bold" ${(o?o.bold:D.bold)?'checked':''}>Bold</label><label class="ck"><input type="checkbox" id="bg" ${(o?o.bg:D.bg)?'checked':''}>Background plate</label>`;
  if(k==='redact'){const m=o?.mode||D.rmode;h=`<h2>Hide details</h2><p>Drag over faces, number plates or names.</p>${chips('rmode',[['pixel','Pixelate'],['blur','Blur'],['solid','Solid']],m)}${m==='solid'?colors(o?.color||D.rcolor||'#000000'):slider('rsize','Strength',6,80,o?o.block*g:D.rsize)+'<p>For passwords or account numbers choose Solid. Pixelated or blurred text can sometimes be reconstructed.</p>'}`}
  if(k==='image')h='<h2>Inserted picture</h2><p>Drag a corner to scale it, or the top handle to turn it.</p>';
- panel.innerHTML=h+objTools(o);if(k==='adjust'){markLook();later()}if(k==='crop')cropInfo();
+ panel.innerHTML=h+objTools(o);if(k==='adjust'){markLook();later()}if(k==='film')requestAnimationFrame(()=>setTimeout(filmThumbs));if(k==='crop')cropInfo();
 }
 const cropInfo=()=>{const c=$('ci');if(c)c.textContent=`Frame: ${Math.round(crop.w)} × ${Math.round(crop.h)} px`};
 /* the button and panel appear first, then the previews. Look previews only change with the picture itself, so they are kept. */
@@ -409,13 +456,17 @@ function thumbs(){
   const z=Math.max(120/S.w,80/S.h),v=[z,0,0,z,(120-S.w*z)/2,(80-S.h*z)/2],small=mk(120,80);drawSrc(small.getContext('2d'),v,S);src.set('thumb',{img:small});
   looks={m:S.m,src:S.src,w:S.w,h:S.h,c:LOOKS.map(l=>{const c=mk(120,80);base(c.getContext('2d'),120,80,v,{...S,src:'thumb',m:inv(v),adj:{...ZERO,...l[1]}});return c})}}
  panel.querySelectorAll('[data-l] canvas').forEach((c,i)=>{const g=c.getContext('2d');g.clearRect(0,0,120,80);g.drawImage(looks.c[i],0,0)})}
+function filmThumbs(){
+ const l=panel.querySelectorAll('[data-f] canvas');if(!l.length)return;const z=Math.max(150/S.w,100/S.h),v=[z,0,0,z,(150-S.w*z)/2,(100-S.h*z)/2],small=mk(150,100);drawSrc(small.getContext('2d'),v,S);src.set('filmthumb',{img:small});
+ l.forEach(c=>{const film=c.parentNode.dataset.f;base(c.getContext('2d'),150,100,v,{...S,src:'filmthumb',m:inv(v),adj:{...S.adj,film,famt:100,fgrain:60}})})}
 /* a control changes the selected object if there is one, and the default for the next one */
 function prop(k,v,live){
  const o=cur();
  if(k==='ratio'){ratio=+v;resetCrop();renderPanel();return draw()}
  if(k==='long'){const f=v/Math.max(S.w,S.h);return resize(S.w*f,S.h*f)}
  if(k==='pct')return resize(S.w*v,S.h*v);
- if(k in ZERO)return set({adj:{...S.adj,[k]:+v}});
+ if(k==='dec'){D.dec=+v;return renderPanel()}
+ if(k in ZERO||k==='famt'||k==='fgrain')return set({adj:{...S.adj,[k]:+v}});
  if(k==='ang')return setAngle(+v);
  if(k==='color'&&(o?o.type==='redact':tool==='redact'))D.rcolor=v;else D[k]=typeof D[k]==='number'?+v:v;
  if(o){const f=unit()/scaleOf(o.t);const p={color:{color:v},size:{size:v*f*(o.mode==='marker'?3:1)},tsize:{size:v*f},rsize:{block:v*f},rmode:{mode:v},font:{font:v},bold:{bold:v},bg:{bg:v},fill:{fill:v},shape:{shape:v}}[k];if(p){setObj(o.id,p);if(!live)commit()}}
@@ -430,12 +481,12 @@ panel.addEventListener('input',e=>{const t=e.target;
 panel.addEventListener('change',e=>{const t=e.target;if(t.id==='lock')D.lock=t.checked;else if(t.type==='checkbox')prop(t.id,t.checked);else if(t.id==='txt'&&!t.value.trim())A.del();else if(t.id!=='rw'&&t.id!=='rh')commit()});
 panel.addEventListener('dblclick',e=>{const t=e.target;if(t.dataset.r in ZERO||t.dataset.r==='ang'){prop(t.dataset.r,0,true);commit();t.value=0;t.previousElementSibling.textContent=0}});
 panel.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='rw'||e.target.id==='rh'))A.resize()});
-panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.c)prop(d.c,d.v);else if(d.l){set({adj:{...ZERO,...LOOKS[d.l][1]}});commit();const y=panel.scrollTop;renderPanel();panel.scrollTop=y}else if(d.a)A[d.a]()});
+panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.c)prop(d.c,d.v);else if(d.l){set({adj:{...ZERO,...LOOKS[d.l][1],...film()}});commit();const y=panel.scrollTop;renderPanel();panel.scrollTop=y}else if(d.f!=null){const{film:_,famt=100,fgrain=100,...a}=S.adj;set({adj:d.f?{...a,film:d.f,famt,fgrain}:a});commit();const y=panel.scrollTop,x=b.parentNode.scrollLeft;renderPanel();panel.scrollTop=y;panel.querySelector('.film').scrollLeft=x}else if(d.a)A[d.a]()});
 const order=f=>{const o=cur();if(!o)return;const r=S.objs.filter(x=>x!==o);set({objs:f?[...r,o]:[o,...r]});commit()};
 const A={
- zero(){set({adj:ZERO});commit();renderPanel()},
+ zero(){set({adj:{...ZERO,...film()}});commit();renderPanel()},
  auto(){const d=sample({...S,adj:ZERO}),l=[];for(let i=0;i<d.length;i+=4)if(d[i+3])l.push((d[i]*.2126+d[i+1]*.7152+d[i+2]*.0722)/255);if(!l.length)return;l.sort((a,b)=>a-b);const at=q=>l[Math.floor(q*(l.length-1))],m=at(.5),r=at(.98)-at(.02);
-  set({adj:{...ZERO,exposure:Math.round(clamp(Math.log2(.47/Math.max(m,.02))*32,-45,55)),contrast:Math.round(clamp((.88-r)*70,-10,45)),highlights:at(.98)>.94?-25:0,shadows:at(.1)<.12?22:0,vibrance:14}});commit();renderPanel()},
+  set({adj:{...ZERO,exposure:Math.round(clamp(Math.log2(.47/Math.max(m,.02))*32,-45,55)),contrast:Math.round(clamp((.88-r)*70,-10,45)),highlights:at(.98)>.94?-25:0,shadows:at(.1)<.12?22:0,vibrance:14,...film()}});commit();renderPanel()},
  crop:applyCrop,cx(){ratio=0;resetCrop();renderPanel();draw()},cw:()=>rot(1),ccw:()=>rot(0),fx:()=>flip(1),fy:()=>flip(0),
  resize(){const w=+$('rw').value,h=+$('rh').value;if(!(w>=1&&h>=1))return toast('Enter a width and a height of at least 1 px.');resize(w,h)},
  del(){if(!cur())return;const i=sel;sel=null;set({objs:S.objs.filter(o=>o.id!==i)});commit();renderPanel()},
@@ -469,7 +520,7 @@ let xc=null,xb=null,xu='',xt,job=0;
 function render(){
  const out=mk(S.w,S.h),c=out.getContext('2d');if(!c)throw Error('canvas');
  const T=Math.min(2048,gl?gl.getParameter(gl.MAX_TEXTURE_SIZE)-16:2048),p=4;
- if(ADJ.every(a=>!S.adj[a[0]]))base(c,S.w,S.h,I,S);
+ if(plain(S.adj))base(c,S.w,S.h,I,S);
  else for(let y=0;y<S.h;y+=T)for(let x=0;x<S.w;x+=T){const w=Math.min(T,S.w-x),h=Math.min(T,S.h-y),t=mk(w+2*p,h+2*p);base(t.getContext('2d'),t.width,t.height,[1,0,0,1,p-x,p-y],S);c.drawImage(t,p,p,w,h,x,y,w,h)}
  S.objs.forEach((o,i)=>paint(c,o,I,S,i));return out;
 }
