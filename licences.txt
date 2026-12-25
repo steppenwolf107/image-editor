@@ -1,0 +1,11 @@
+Image Editor: licences and privacy
+
+PRIVACY
+The app has no account, no cookies, no analytics and no server of its own. Pictures stay in this browser and are sent nowhere.
+The page is hosted on GitHub Pages. GitHub receives the IP address of every visitor and may log it for security. See https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement
+
+FILM LOOKS
+The film looks were made for this app from colour curves of its own. They contain no data or software of film makers. Kodachrome, Ektachrome, Kodacolor, Tri-X, T-Max, Portra and Eastman, Agfacolor, Polaroid and SX-70, Fujichrome, Velvia, Fujicolor and Superia are trademarks of their owners. They are named only to describe which look served as inspiration. The app is not connected with these companies or approved by them. The same holds for Adobe Photoshop and Lightroom and for Photopea.
+
+FONT
+Hanken Grotesk is used under the SIL Open Font License 1.1, see fonts/LICENSE.txt.
