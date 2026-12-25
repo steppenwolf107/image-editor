@@ -3,64 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; script-src-attr 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
-<title>Image editor</title>
+<title>Image Editor</title>
 <meta name="claude:search" content="A photo and image editor that runs in the browser. Open, drop or paste a picture, then crop, straighten, rotate, resize, adjust light and colour, apply looks and film simulations from the 70s, 80s and 90s, draw, add shapes, arrows, text and other pictures, or pixelate private details, and export as PNG, JPEG or WebP. Neutral grey workspace with a tool rail and a side panel, similar to Photoshop, Photopea or Lightroom in a small form.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#232322" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121518" media="(prefers-color-scheme: dark)">
 <style>
+/* Bar, tabs, tool row, greys and font are the same in Feder, Table Editor, Schematic Editor, Slide Editor, Image Editor and R IDE. Only the accent differs. */
 @font-face{font-family:"Hanken Grotesk";font-weight:100 900;font-display:swap;src:url(fonts/hanken-grotesk-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:"Hanken Grotesk";font-weight:100 900;font-display:swap;src:url(fonts/hanken-grotesk-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-:root{--top:calc(61px + env(safe-area-inset-top,0px));color-scheme:light dark;--bg:light-dark(#fff,#232322);--stage:light-dark(#d2d2cf,#151514);--ink:light-dark(#191918,#f1f1ee);--mute:light-dark(#5d5d59,#a9a9a3);--line:light-dark(#dcdcd8,#3a3a38);--field:light-dark(#efefec,#30302e);--red:light-dark(#c92a12,#ff6a4d);--on:light-dark(#fff,#1a0905)}
+:root{--top:calc(53px + env(safe-area-inset-top,0px));--rib:57px;color-scheme:light dark;--bg:light-dark(#fff,#1a1e22);--stage:light-dark(#d3d5d8,#0d0f11);--ink:light-dark(#1b2127,#e5e9ed);--mute:light-dark(#5b6570,#9aa5b0);--line:light-dark(#d8dce1,#343b42);--field:light-dark(#eff1f3,#272d33);--paper:light-dark(#f6f7f9,#121518);--soft:light-dark(#fbe3de,#4a2119);--red:light-dark(#c92a12,#ff6a4d);--on:light-dark(#fff,#1a0905)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Hanken Grotesk",system-ui,sans-serif;overflow:hidden;display:grid;grid-template:var(--top) minmax(0,1fr)/76px minmax(0,1fr) 296px;grid-template-areas:"top top top" "tools stage panel";-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;display:grid;grid-template:var(--top) var(--rib) minmax(0,1fr)/minmax(0,1fr) 296px;grid-template-areas:"top top" "rib rib" "stage panel";-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
-button{min-height:44px;border:0;border-radius:6px;background:var(--field);padding:0 14px;cursor:pointer;font-weight:500;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{min-height:44px;border:0;border-radius:8px;background:var(--field);padding:0 14px;cursor:pointer;font-weight:500;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 @media(hover:hover){button:hover{background:var(--line)}}button:active{background:var(--line)}button:disabled{opacity:.4;cursor:default}
 button.go{background:var(--red);color:var(--on);font-weight:600}
-button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button[aria-pressed=true]{background:var(--soft);color:var(--red)}
 :focus-visible{outline:3px solid var(--red);outline-offset:1px}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 input[type=number],input[type=text],select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:8px 10px}
 [hidden]{display:none!important}
-@media(max-width:699px){body{grid-template:var(--top) minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:"top" "stage" "panel" "tools"}}
+@media(max-width:699px){body{grid-template:var(--top) var(--rib) minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"top" "rib" "stage" "panel"}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
 /* iPadOS blurs the top of an installed app unless a fixed, opaque, full-width bar sits there */
-header{position:fixed;top:0;left:0;right:0;z-index:5;height:var(--top);background-color:var(--bg);display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;border-bottom:1px solid var(--line)}
-h1{font-size:17px;font-weight:700;margin:0 auto 0 4px;line-height:1.2;overflow:hidden}
-h1 span{display:block;font-size:13px;font-weight:400;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header button:not(#apps){display:flex;align-items:center;gap:8px;flex:none}
-header .sq{width:44px;padding:0;justify-content:center;background:none}
-@media(hover:hover){header .sq:hover{background:var(--field)}}header .sq:active{background:var(--line)}
-@media(max-width:460px){#open b,h1 .nm{display:none}#open{padding:0 11px}header{padding-left:8px;padding-right:8px;gap:2px}}
+header{position:fixed;top:0;left:0;right:0;z-index:5;height:var(--top);background-color:var(--paper);display:flex;align-items:center;gap:2px;padding:calc(4px + env(safe-area-inset-top,0px)) 8px 4px;border-bottom:1px solid var(--line)}
+h1{font-size:15px;font-weight:600;margin:0 4px 0 2px;max-width:190px;line-height:1.2;overflow:hidden}
+h1 span{display:block;font-size:12px;font-weight:400;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .fa,header .go{display:flex;align-items:center;gap:7px;flex:none;min-height:40px;padding:0 13px;font-size:14px;margin-left:5px}header .fa{border:1px solid var(--line);background:var(--bg)}
+#rts{display:flex;align-self:flex-end;gap:2px;margin:0 auto -5px 2px;flex:0 1 auto;overflow-x:auto;scrollbar-width:none}
+#rts button{flex:none;min-height:41px;padding:0 15px;font-size:14px;border:1px solid transparent;border-bottom:0;border-radius:9px 9px 0 0;background:none;color:var(--mute);white-space:nowrap}
+#rts button[aria-selected=true]{background:var(--bg);color:var(--ink);border-color:var(--line);font-weight:600}#rts button:focus-visible{outline-offset:-3px}@media(hover:hover){#rts button:hover{color:var(--ink)}}
+@media(max-width:899px){h1{display:none}}@media(max-width:560px){header b{display:none}header .fa,header .go{padding:0 11px;margin-left:2px}#rts button{padding:0 9px}}
 b{font-weight:inherit}
 </style>
 <header>
 <button class="appsw-btn" id="apps" type="button" data-apps aria-haspopup="menu" aria-expanded="false" aria-label="Switch app" title="Switch app"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#232322"/><path fill="#ffffff22" d="M112 0H400A112 112 0 0 1 512 112V400A112 112 0 0 1 400 512H112A112 112 0 0 1 0 400V112A112 112 0 0 1 112 0ZM112 14A98 98 0 0 0 14 112V400A98 98 0 0 0 112 498H400A98 98 0 0 0 498 400V112A98 98 0 0 0 400 14Z"/><rect x="148" y="148" width="216" height="212" fill="#f0c9a0"/><path d="M160 350V312L218 230L262 292L306 256L352 322V350Z" fill="#2f4a58"/><circle cx="308" cy="200" r="24" fill="#fff"/><path d="M148 76V360H436M76 148H364V436" fill="none" stroke="#ff6a4d" stroke-width="30"/></svg><svg class="appsw-car" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.500 3.500L5 7l3.500-3.500"/></svg></button>
-<h1><b class="nm">Image editor</b><span id="info"></span></h1>
-<button class="sq" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)"><svg class="i" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10H9"/></svg></button>
-<button class="sq" id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg class="i" viewBox="0 0 24 24"><path d="m16 5 4 4-4 4M20 9H10a5 5 0 0 0 0 10h5"/></svg></button>
-<button class="sq" id="cmp" aria-label="Hold to see the original" title="Hold to see the original (\)"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 3v18"/><path d="M12 5h9v14h-9z" fill="currentColor"/></svg></button>
-<button id="open" aria-label="Open picture" title="Open (Ctrl+O)"><svg class="i" viewBox="0 0 24 24"><path d="M3 18V6h6l2 2h10v10z"/></svg><b>Open</b></button>
-<button id="exp" class="go" title="Export (Ctrl+S)">Export</button>
+<h1>Image Editor<span id="info"></span></h1>
+<div id="rts" role="tablist" aria-label="Tools"></div>
+<button id="open" class="fa" aria-label="Open picture" title="Open (Ctrl+O)"><svg class="i" viewBox="0 0 24 24"><path d="M3 18V6h6l2 2h10v10z"/></svg><b>Open</b></button>
+<button id="exp" class="go" aria-label="Export" title="Export (Ctrl+S)"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7.500 10.500 12 15l4.500-4.500M4 20h16"/></svg><b>Export</b></button>
 </header>
 
 <style>
-nav{grid-area:tools;display:flex;flex-direction:column;gap:2px;padding:8px 6px;border-right:1px solid var(--line);overflow:auto;scrollbar-width:none}
-nav button{touch-action:inherit;display:grid;justify-items:center;align-content:center;gap:3px;min-height:58px;padding:0;font-size:13px;background:none;flex:none}
-nav button>*{pointer-events:none}
-@media(max-width:699px){nav{flex-direction:row;border:0;border-top:1px solid var(--line);padding:4px}nav button{flex:1 0 56px;min-height:52px}}
+#rib{grid-area:rib;display:flex;border-bottom:1px solid var(--line);background:var(--bg)}body.fold{--rib:0px}body.fold #rib{display:none}
+#row{display:flex;align-items:center;flex:1;padding:3px 8px;overflow-x:auto;scrollbar-width:none}
+.tg{display:flex;align-items:center;gap:1px;padding:0 7px;border-left:1px solid var(--line);flex:none}.tg:first-child{padding-left:0;border:0}
+.sq{width:44px;padding:0;display:grid;place-items:center;background:none}@media(hover:hover){.sq:hover,.rb:not([aria-pressed=true]):hover{background:var(--field)}}
+.rb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:56px;height:49px;padding:2px 7px;font-size:11px;line-height:1;background:none;flex:none;white-space:nowrap}.rb>*{pointer-events:none}.rb svg.i{width:21px;height:21px}
+#tools{touch-action:inherit}#tools button{touch-action:inherit}#tools [data-t=select]{order:-1;margin-right:15px;position:relative;overflow:visible}#tools [data-t=select]::after{content:"";position:absolute;right:-8px;top:0;bottom:0;width:1px;background:var(--line)}
+#row>[data-p]{display:none}
+body[data-tab=view] #tools{padding-right:0}body[data-tab=view] #tools [data-t=select]{margin-right:7px}body[data-tab=view] #tools [data-t=select]::after{display:none}
+body[data-tab=start] #row>[data-p=start]{display:flex}body[data-tab=start] #tools button:not([data-g=all],[data-g=start]){display:none}body[data-tab=insert] #row>[data-p=insert]{display:flex}body[data-tab=insert] #tools button:not([data-g=all],[data-g=insert]){display:none}body[data-tab=picture] #row>[data-p=picture]{display:flex}body[data-tab=picture] #tools button:not([data-g=all],[data-g=picture]){display:none}body[data-tab=view] #row>[data-p=view]{display:flex}body[data-tab=view] #tools button:not([data-g=all],[data-g=view]){display:none}
+body.np{grid-template-columns:minmax(0,1fr) 0}body.np #panel{display:none}
 </style>
-<nav id="tools" aria-label="Tools"></nav>
+<div id="rib"><div id="row" role="toolbar" aria-label="Tools">
+<div class="tg"><button class="sq" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)"><svg class="i" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10H9"/></svg></button><button class="sq" id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg class="i" viewBox="0 0 24 24"><path d="m16 5 4 4-4 4M20 9H10a5 5 0 0 0 0 10h5"/></svg></button></div>
+<nav id="tools" class="tg" aria-label="Tools"></nav>
+<div class="tg" data-p="start"><button class="rb" data-do="auto" title="Improve light and colour automatically"><svg class="i" viewBox="0 0 24 24"><path d="M5 19 16 8M14.500 4.500l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM19 12l.7 1.300 1.300.7-1.300.7-.7 1.300-.7-1.300-1.300-.7 1.300-.7zM7 4l.7 1.300L9 6l-1.300.7L7 8l-.7-1.300L5 6l1.300-.7z"/></svg><span>Auto</span></button><button class="rb" data-do="zero" title="Set all adjustments back"><svg class="i" viewBox="0 0 24 24"><path d="M4 5v5h5M4.500 10a8 8 0 1 1-.5 4"/></svg><span>Reset</span></button></div>
+<div class="tg" data-p="picture"><button class="rb" data-do="ccw"><svg class="i" viewBox="0 0 24 24"><path d="M4 4v5h5M4.500 9a8 8 0 1 1-.5 5"/></svg><span>Rotate left</span></button><button class="rb" data-do="cw"><svg class="i" viewBox="0 0 24 24"><path d="M20 4v5h-5M19.500 9a8 8 0 1 0 .5 5"/></svg><span>Rotate right</span></button><button class="rb" data-do="fx" title="Mirror left to right"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v18M9 7v10H3zM15 7v10h6z"/></svg><span>Mirror</span></button><button class="rb" data-do="fy" title="Flip upside down"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h18M7 9h10V3zM7 15h10v6z"/></svg><span>Flip</span></button></div>
+<div class="tg" data-p="view"><button class="rb" id="cmp" title="Hold to see the original (\)"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 3v18"/><path d="M12 5h9v14h-9z" fill="currentColor"/></svg><span>Original</span></button></div>
+<div class="tg" data-p="view"><button class="rb" data-z="zo"><svg class="i" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5M7.500 10.500h6"/></svg><span>Smaller</span></button><button class="rb" data-z="fit"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Fit</span></button><button class="rb" data-z="z100" title="Show at 100%"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8.500 9v6M15.500 9v6M12 10.200v.1M12 13.700v.1"/></svg><span>100%</span></button><button class="rb" data-z="zi"><svg class="i" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5M7.500 10.500h6M10.500 7.500v6"/></svg><span>Larger</span></button></div>
+<div class="tg" data-p="view"><button class="rb" id="pTog" aria-pressed="true" title="Show or hide the settings on the right"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM15 5v14"/></svg><span>Panel</span></button></div>
+</div></div>
 
 <style>
 main{grid-area:stage;position:relative;background:var(--stage);overflow:hidden}
@@ -409,11 +423,19 @@ cv.addEventListener('wheel',e=>{e.preventDefault();if(e.shiftKey){view.x-=e.delt
 cv.addEventListener('dblclick',e=>{if(tool==='crop')return applyCrop();const o=hit(toImg(pos(e)),x=>x.type==='text');if(o){pick(o.id);const t=$('txt');t&&(t.focus(),t.select())}});
 
 /* ---- tools and panels ---- */
-const TOOLS=[['adjust','Adjust','A','<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'],['film','Film','F','<path d="M3 5h18v14H3zM7 5v14M17 5v14M3 9.7h4M3 14.3h4M17 9.7h4M17 14.3h4"/>'],['crop','Crop','C','<path d="M7 2v15h15M2 7h15v15"/>'],['size','Resize','N','<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>'],['select','Select','V','<path d="m6 3 13 9-6 1.5L10 20z"/>'],['brush','Draw','B','<path d="M4 20c4 0 5-1 5-4l9-11 2 2L9 16M4 20l5-4"/>'],['shape','Shapes','S','<rect x="3" y="9" width="11" height="11"/><circle cx="15" cy="9" r="6"/>'],['text','Text','T','<path d="M5 7V4h14v3M12 4v16M9 20h6"/>'],['redact','Hide','H','<path d="M3 5h18v14H3z"/><path d="M3 5h6v7H3zM9 12h6v7H9zM15 5h6v7h-6z" fill="currentColor"/>'],['image','Insert','I','<path d="M3 5h12v0M3 5v14h18v-8M3 16l5-5 5 5 3-3 5 4M19 2v6M16 5h6"/>']];
-$('tools').innerHTML=TOOLS.map(t=>`<button data-t="${t[0]}" title="${t[1]} (${t[2]})"><svg class="i" viewBox="0 0 24 24">${t[3]}</svg>${t[1]}</button>`).join('');
+const TOOLS=[['adjust','Adjust','A','<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'],['film','Film','F','<path d="M3 5h18v14H3zM7 5v14M17 5v14M3 9.7h4M3 14.3h4M17 9.7h4M17 14.3h4"/>'],['crop','Crop','C','<path d="M7 2v15h15M2 7h15v15"/>'],['size','Resize','N','<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>'],['select','Select','V','<path d="m6 3 13 9-6 1.5L10 20z"/>'],['brush','Draw','B','<path d="M4 20c4 0 5-1 5-4l9-11 2 2L9 16M4 20l5-4"/>'],['shape','Shapes','S','<rect x="3" y="9" width="11" height="11"/><circle cx="15" cy="9" r="6"/>'],['text','Text','T','<path d="M5 7V4h14v3M12 4v16M9 20h6"/>'],['redact','Hide','H','<path d="M3 5h18v14H3z"/><path d="M3 5h6v7H3zM9 12h6v7H9zM15 5h6v7h-6z" fill="currentColor"/>'],['image','Picture','I','<path d="M3 5h12v0M3 5v14h18v-8M3 16l5-5 5 5 3-3 5 4M19 2v6M16 5h6"/>']];
+const GRP={select:'all',adjust:'start',film:'start',brush:'insert',shape:'insert',text:'insert',redact:'insert',image:'insert',crop:'picture',size:'picture'};
+$('tools').innerHTML=TOOLS.map(t=>`<button class="rb" data-t="${t[0]}" data-g="${GRP[t[0]]}" title="${t[1]} (${t[2]})"><svg class="i" viewBox="0 0 24 24">${t[3]}</svg><span>${t[1]}</span></button>`).join('');
+/* Tabs over the tools, as in the other apps. A second click on the open tab hides the tools. */
+const TABS=[['start','Start'],['insert','Insert'],['picture','Picture'],['view','View']],bc=document.body.classList;
+$('rts').innerHTML=TABS.map(t=>`<button role="tab" data-tab="${t[0]}" title="Click again to hide or show the tools">${t[1]}</button>`).join('');
+function showTab(k){if(document.body.dataset.tab!==k)$('row').scrollLeft=0;document.body.dataset.tab=k;$('rts').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k&&!bc.contains('fold')))}
+$('rts').onclick=e=>{const k=e.target.closest('button')?.dataset.tab;if(!k)return;const f=k===document.body.dataset.tab&&!bc.contains('fold');bc.toggle('fold',f);showTab(k)};showTab('start');
+$('rib').addEventListener('click',e=>{const b=e.target.closest('[data-do],[data-z]');if(!b||!S)return;leave();if(b.dataset.z)$(b.dataset.z).click();else A[b.dataset.do]()});
+$('pTog').onclick=()=>$('pTog').setAttribute('aria-pressed',!bc.toggle('np'));
 /* Touch and pen switch on contact: a click is dropped as soon as the finger slides a little. If the rail has to scroll, the click decides. */
-const nav=$('tools'),scrolls=()=>nav.scrollHeight>nav.clientHeight+1||nav.scrollWidth>nav.clientWidth+1;let tapped=null;
-new ResizeObserver(()=>nav.style.touchAction=scrolls()?'':'none').observe(nav);
+const nav=$('tools'),row=$('row'),scrolls=()=>row.scrollWidth>row.clientWidth+1;let tapped=null;
+new ResizeObserver(()=>nav.style.touchAction=scrolls()?'':'none').observe(row);
 const leave=()=>{if(panel.contains(document.activeElement))document.activeElement.blur()};
 nav.addEventListener('pointerdown',e=>{tapped=null;const b=e.target.closest('button');if(!b||e.button||!e.isPrimary||e.pointerType==='mouse'||b.dataset.t==='image'||scrolls())return;tapped=b;leave();setTool(b.dataset.t)});
 nav.onclick=e=>{const b=e.target.closest('button'),done=b===tapped;tapped=null;if(b&&!done){leave();setTool(b.dataset.t)}};
@@ -422,7 +444,7 @@ function setTool(t){
  if(!S)return;if(t==='image')return $('file2').click();
  if(tool==='crop'&&t!=='crop')applyCrop();
  if(t!=='select'&&cur()?.type!==t)sel=null;
- tool=t;if(t==='film'&&S.adj.film)D.dec=FILMS[S.adj.film].y;ui();if(t==='crop'){resetCrop();fit()}renderPanel();draw();
+ tool=t;if(GRP[t]!=='all'&&!bc.contains('fold'))showTab(GRP[t]);if(t==='film'&&S.adj.film)D.dec=FILMS[S.adj.film].y;ui();if(t==='crop'){resetCrop();fit()}renderPanel();draw();
 }
 const slider=(k,l,a,b,v)=>`<label class="sl"><span>${l}</span><output>${Math.round(v)}</output><input type="range" id="r-${k}" data-r="${k}" min="${a}" max="${b}" step="${k==='ang'?.1:1}" value="${v}"></label>`;
 const MAIN=['exposure','contrast','temp','saturation'],sliders=m=>ADJ.filter(a=>MAIN.includes(a[0])==m).map(a=>slider(a[0],a[1],a[2],100,S.adj[a[0]])).join('');
