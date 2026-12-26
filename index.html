@@ -527,13 +527,14 @@ function render(){
 const blobOf=(c,t,q)=>new Promise(r=>c.toBlob(r,t,q));
 function flat(c){const f=mk(c.width,c.height),g=f.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,f.width,f.height);g.drawImage(c,0,0);return f}
 async function encode(){
+ if(!xc)return;
  const j=++job,t=$('xf').value;$('xqw').hidden=t==='image/png';$('xsave').disabled=true;$('xs').textContent='Preparing the file…';
  const b=await blobOf(t==='image/jpeg'?flat(xc):xc,t,$('xq').value/100);if(j!==job)return;
  if(!b){$('xs').textContent='This picture is too large for this browser to export. Make it smaller with Resize.';return}
  if(b.type!==t){$('xs').textContent='This browser cannot write WebP. Choose JPEG or PNG.';return}
  xb=b;URL.revokeObjectURL(xu);$('xi').src=xu=URL.createObjectURL(b);$('xi').hidden=false;$('xs').textContent=`${S.w} × ${S.h} px, ${b.size<1e6?Math.max(1,Math.round(b.size/1e3))+' KB':(b.size/1e6).toFixed(1)+' MB'}. Location and camera data are left out.`;$('xsave').disabled=false;
 }
-function openExport(){if(!S||$('dlg').open)return;if(tool==='crop')applyCrop();$('xn').value=src.get(S.src).name.replace(/\.[^.]+$/,'')+'-edited';$('xi').hidden=$('xsave').disabled=true;$('dlg').showModal();$('xs').textContent='Preparing the file…';setTimeout(()=>{try{xc=render();encode()}catch(e){console.error(e);$('xs').textContent='This picture is too large for this browser to export. Make it smaller with Resize.'}},30)}
+function openExport(){if(!S||$('dlg').open)return;if(tool==='crop')applyCrop();$('xn').value=src.get(S.src).name.replace(/\.[^.]+$/,'')+'-edited';$('xi').hidden=$('xsave').disabled=$('xcopy').disabled=true;$('dlg').showModal();$('xs').textContent='Preparing the file…';setTimeout(()=>{if(!$('dlg').open)return;try{xc=render();$('xcopy').disabled=false;encode()}catch(e){console.error(e);$('xs').textContent='This picture is too large for this browser to export. Make it smaller with Resize.'}},30)}
 $('exp').onclick=openExport;$('xf').onchange=encode;$('xq').oninput=()=>{$('xqo').textContent=$('xq').value;clearTimeout(xt);xt=setTimeout(encode,250)};
 $('xc').onclick=()=>$('dlg').close();$('dlg').onclose=()=>{job++;xc=xb=null};
 const dl=window.claude?.use?window.claude.use('downloads').catch(()=>null):null;
@@ -609,9 +610,10 @@ function samplePic(){
  const img=samplePic();src.set('sample',{img,w:img.width,h:img.height,name:'Sample picture'});
  try{const s=await Promise.race([kv('readonly',k=>k.get('state')),new Promise(r=>setTimeout(r,2500))]);
   if(s){for(const i of used(s))if(i!=='sample')try{const b=await kv('readonly',k=>k.get('src:'+i));await add(b.blob,b.name,i);stored.add(i)}catch(e){if(i===s.src)throw e;console.error(e)}
+   if(S)return; // a picture was opened in the meantime
    start({...s,adj:{...ZERO,...s.adj},objs:s.objs.filter(o=>o.type!=='image'||src.has(o.src))});if(s.src!=='sample')toast('Your last picture is back.');return}
  }catch(e){console.error(e)}
- start(fresh('sample'));
+ if(!S)start(fresh('sample'));
 })().finally(()=>{hold=false;window.launchQueue?.setConsumer(async p=>{if(p.files.length)load(await p.files[0].getFile())})});
 }
 </script>
